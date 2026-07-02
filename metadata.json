@@ -1,0 +1,6 @@
+{
+  "name": "Aether AI IDE",
+  "description": "An advanced development environment featuring tabbed Monaco Editor, terminal integration, full workspace file control, and a local multi-agent AI system (Architect, Programmer, Refactorer, Documenter, Tester, Debugger, Optimizer) with self-healing, verification, and rollbacks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
