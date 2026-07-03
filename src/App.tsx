@@ -30,6 +30,8 @@ export default function App() {
       maxTokens: 4096,
       agentMemoryEnabled: true,
       autoSave: true,
+      installedExtensions: ["Copilot Auto-Refactor", "IntelliSense TypeScript Analyzer"],
+      minimapEnabled: false,
     },
     terminalOutput: [],
     consoleOutput: [],
@@ -44,6 +46,17 @@ export default function App() {
 
   // Compare file buffer states
   const [compareFile, setCompareFile] = useState<string | null>(null);
+
+  // Quick Action AI Goals state
+  const [initialAgentGoal, setInitialAgentGoal] = useState("");
+
+  const handleTriggerAgentRefactor = (filePath: string) => {
+    setInitialAgentGoal(`Refactor and clean up the active file /${filePath} to adhere to clean code, SOLID principles, and DRY standards.`);
+    setState((prev) => ({
+      ...prev,
+      activeSidebarTab: "ai",
+    }));
+  };
 
   /**
    * 1. CORE API FETCHERS
@@ -440,6 +453,8 @@ export default function App() {
   const getThemeBg = () => {
     if (state.theme === "vs-light") return "bg-gray-100 text-gray-900";
     if (state.theme === "hc-black") return "bg-black text-white";
+    if (state.theme === "nord-deep") return "bg-[#2e3440] text-[#d8dee9]";
+    if (state.theme === "dracula") return "bg-[#282a36] text-[#f8f8f2]";
     return "bg-[#1e1e1e] text-gray-200";
   };
 
@@ -470,6 +485,8 @@ export default function App() {
           onSendMessage={handleSendConversationMessage}
           conversation={activeConversation}
           onTabChange={(tab) => setState((prev) => ({ ...prev, activeSidebarTab: tab }))}
+          initialGoal={initialAgentGoal}
+          onClearInitialGoal={() => setInitialAgentGoal("")}
         />
 
         {/* Right Side Editor & Terminal Stack */}
@@ -484,6 +501,7 @@ export default function App() {
             onSaveActiveFile={saveActiveFile}
             compareFile={compareFile}
             onCancelCompare={() => setCompareFile(null)}
+            onTriggerAgentRefactor={handleTriggerAgentRefactor}
           />
 
           {/* Bottom Terminal / Output Console drawer */}

@@ -15,6 +15,7 @@ export default function SettingsPanel({ settings, onSaveSettings }: SettingsPane
   const [temperature, setTemperature] = useState(settings.temperature);
   const [maxTokens, setMaxTokens] = useState(settings.maxTokens);
   const [agentMemory, setAgentMemory] = useState(settings.agentMemoryEnabled);
+  const [minimap, setMinimap] = useState(settings.minimapEnabled ?? false);
   const [loading, setLoading] = useState(false);
   const [saveSuccess, setSaveSuccess] = useState(false);
 
@@ -26,6 +27,7 @@ export default function SettingsPanel({ settings, onSaveSettings }: SettingsPane
     setTemperature(settings.temperature);
     setMaxTokens(settings.maxTokens);
     setAgentMemory(settings.agentMemoryEnabled);
+    setMinimap(settings.minimapEnabled ?? false);
   }, [settings]);
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -42,6 +44,7 @@ export default function SettingsPanel({ settings, onSaveSettings }: SettingsPane
         temperature,
         maxTokens,
         agentMemoryEnabled: agentMemory,
+        minimapEnabled: minimap,
       });
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 2500);
@@ -184,9 +187,21 @@ export default function SettingsPanel({ settings, onSaveSettings }: SettingsPane
               type="checkbox"
               checked={agentMemory}
               onChange={(e) => setAgentMemory(e.target.checked)}
-              className="w-4 h-4 rounded text-[#007acc] focus:ring-[#007acc] focus:ring-offset-gray-900 focus:ring-2 border-[#2b2b2b] bg-gray-800"
+              className="w-4 h-4 rounded text-[#007acc] focus:ring-[#007acc] focus:ring-offset-gray-900 focus:ring-2 border-[#2b2b2b] bg-gray-800 cursor-pointer"
             />
           </div>
+
+          {settings.installedExtensions?.includes("Minimap Editor Extension") && (
+            <div className="flex items-center justify-between p-2 bg-[#1e1e1e] rounded border border-[#2b2b2b] transition-all">
+              <span className="text-gray-300 text-[11px] font-semibold">Show Editor Minimap Outline</span>
+              <input
+                type="checkbox"
+                checked={minimap}
+                onChange={(e) => setMinimap(e.target.checked)}
+                className="w-4 h-4 rounded text-[#007acc] focus:ring-[#007acc] focus:ring-offset-gray-900 focus:ring-2 border-[#2b2b2b] bg-gray-800 cursor-pointer"
+              />
+            </div>
+          )}
         </div>
 
         {/* Save button */}

@@ -19,6 +19,8 @@ export interface DBStore {
     maxTokens: number;
     agentMemoryEnabled: boolean;
     autoSave: boolean;
+    installedExtensions: string[];
+    minimapEnabled: boolean;
   };
   conversations: Array<{
     id: string;
@@ -86,6 +88,8 @@ const DEFAULT_STORE: DBStore = {
     maxTokens: 4096,
     agentMemoryEnabled: true,
     autoSave: true,
+    installedExtensions: ["Copilot Auto-Refactor", "IntelliSense TypeScript Analyzer"],
+    minimapEnabled: false,
   },
   conversations: [
     {

@@ -12,6 +12,7 @@ interface EditorAreaProps {
   onSaveActiveFile: () => void;
   compareFile: string | null;
   onCancelCompare: () => void;
+  onTriggerAgentRefactor?: (filePath: string) => void;
 }
 
 export default function EditorArea({
@@ -23,6 +24,7 @@ export default function EditorArea({
   onSaveActiveFile,
   compareFile,
   onCancelCompare,
+  onTriggerAgentRefactor,
 }: EditorAreaProps) {
   const [compareWithContent, setCompareWithContent] = useState("");
 
@@ -34,6 +36,52 @@ export default function EditorArea({
     // Add custom shortcuts or settings inside Monaco if needed
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => {
       onSaveActiveFile();
+    });
+
+    // Define Nord Deep Theme
+    monaco.editor.defineTheme("nord-deep", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [
+        { token: "comment", foreground: "61afef", fontStyle: "italic" },
+        { token: "keyword", foreground: "81a1c1" },
+        { token: "string", foreground: "a3be8c" },
+        { token: "number", foreground: "b48ead" },
+        { token: "type", foreground: "8fbcbb" },
+        { token: "class", foreground: "8fbcbb" },
+        { token: "function", foreground: "88c0d0" },
+      ],
+      colors: {
+        "editor.background": "#2e3440",
+        "editor.foreground": "#d8dee9",
+        "editorLineNumber.foreground": "#4c566a",
+        "editorLineNumber.activeForeground": "#81a1c1",
+        "editor.lineHighlightBackground": "#3b4252",
+        "editor.selectionBackground": "#434c5e",
+      },
+    });
+
+    // Define Dracula Theme
+    monaco.editor.defineTheme("dracula", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [
+        { token: "comment", foreground: "6272a4", fontStyle: "italic" },
+        { token: "keyword", foreground: "ff79c6" },
+        { token: "string", foreground: "f1fa8c" },
+        { token: "number", foreground: "bd93f9" },
+        { token: "type", foreground: "8be9fd" },
+        { token: "class", foreground: "8be9fd" },
+        { token: "function", foreground: "50fa7b" },
+      ],
+      colors: {
+        "editor.background": "#282a36",
+        "editor.foreground": "#f8f8f2",
+        "editorLineNumber.foreground": "#6272a4",
+        "editorLineNumber.activeForeground": "#ff79c6",
+        "editor.lineHighlightBackground": "#44475a",
+        "editor.selectionBackground": "#44475a",
+      },
     });
   };
 
@@ -108,16 +156,29 @@ export default function EditorArea({
 
       {/* 2. Breadcrumbs path indicator */}
       {state.activeFile && (
-        <div className="h-6 bg-[#1e1e1e] border-b border-[#2b2b2b] flex items-center px-4 shrink-0 text-[10px] font-mono text-gray-500">
-          <span className="text-gray-400">workspace</span>
-          {state.activeFile.split("/").map((part, idx) => (
-            <React.Fragment key={idx}>
-              <span className="mx-1 text-gray-600">/</span>
-              <span className={idx === state.activeFile!.split("/").length - 1 ? "text-[#007acc] font-bold" : "text-gray-400"}>
-                {part}
-              </span>
-            </React.Fragment>
-          ))}
+        <div className="h-7 bg-[#1e1e1e] border-b border-[#2b2b2b] flex items-center justify-between px-4 shrink-0 text-[10px] font-mono text-gray-500">
+          <div className="flex items-center">
+            <span className="text-gray-400">workspace</span>
+            {state.activeFile.split("/").map((part, idx) => (
+              <React.Fragment key={idx}>
+                <span className="mx-1 text-gray-600">/</span>
+                <span className={idx === state.activeFile!.split("/").length - 1 ? "text-[#007acc] font-bold" : "text-gray-400"}>
+                  {part}
+                </span>
+              </React.Fragment>
+            ))}
+          </div>
+
+          {state.settings.installedExtensions?.includes("Copilot Auto-Refactor") && onTriggerAgentRefactor && (
+            <button
+              onClick={() => onTriggerAgentRefactor(state.activeFile!)}
+              className="bg-[#007acc]/20 hover:bg-[#007acc]/35 border border-[#007acc]/45 text-[9px] px-2 py-0.5 rounded text-[#7ec2f5] font-bold flex items-center space-x-1 transition select-none cursor-pointer"
+              title="Click to auto-refactor this file with the AI agent"
+            >
+              <Cpu className="w-3 h-3 text-sky-400 animate-pulse shrink-0" />
+              <span>Copilot Refactor</span>
+            </button>
+          )}
         </div>
       )}
 
@@ -156,12 +217,20 @@ export default function EditorArea({
             <MonacoEditor
               height="100%"
               language={getLanguage(state.activeFile)}
-              theme={state.theme === "vs-dark" ? "vs-dark" : state.theme === "vs-light" ? "light" : "hc-black"}
+              theme={
+                state.theme === "vs-dark"
+                  ? "vs-dark"
+                  : state.theme === "vs-light"
+                  ? "light"
+                  : state.theme === "hc-black"
+                  ? "hc-black"
+                  : state.theme // Hand off custom registered theme strings directly to Monaco
+              }
               value={fileContent}
               onChange={handleEditorChange}
               onMount={handleEditorMount}
               options={{
-                minimap: { enabled: true },
+                minimap: { enabled: state.settings.minimapEnabled ?? false },
                 fontFamily: "JetBrains Mono, monospace",
                 fontSize: 12,
                 automaticLayout: true,

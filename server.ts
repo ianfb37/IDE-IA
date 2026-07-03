@@ -52,6 +52,47 @@ async function startServer() {
     }
   });
 
+  // ==========================================
+  // EXPERIMENTAL BROWSER PROXY FOR EMBEDDING LANDING PAGES
+  // ==========================================
+  app.get("/api/proxy", async (req, res) => {
+    const url = req.query.url as string;
+    if (!url) {
+      return res.status(400).send("Missing url parameter");
+    }
+    try {
+      let targetUrl = url;
+      if (!targetUrl.startsWith("http://") && !targetUrl.startsWith("https://")) {
+        targetUrl = "https://" + targetUrl;
+      }
+      console.log(`[Proxy] Requesting: ${targetUrl}`);
+      const response = await fetch(targetUrl, {
+        headers: {
+          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
+          "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,image/apng,*/*;q=0.8",
+        }
+      });
+      const contentType = response.headers.get("content-type") || "text/html";
+      res.setHeader("Content-Type", contentType);
+      res.setHeader("Content-Security-Policy", "default-src * 'unsafe-inline' 'unsafe-eval' data: blob:; frame-ancestors *;");
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.removeHeader("X-Frame-Options");
+      if (contentType.includes("text/html")) {
+        let body = await response.text();
+        const urlObj = new URL(targetUrl);
+        const baseUrl = urlObj.origin;
+        body = body.replace(/(href|src|action)="\/(?!\/)/g, `$1="${baseUrl}/`);
+        body = body.replace(/(href|src|action)='\/(?!\/)/g, `$1='${baseUrl}/`);
+        res.send(body);
+      } else {
+        const arrayBuffer = await response.arrayBuffer();
+        res.send(Buffer.from(arrayBuffer));
+      }
+    } catch (err: any) {
+      res.status(500).send(`Proxy Error: ${err.message}`);
+    }
+  });
+
   app.delete("/api/db/conversations/:id", (req, res) => {
     try {
       db.deleteConversation(req.params.id);
@@ -84,6 +125,25 @@ async function startServer() {
   app.post("/api/db/tasks/clear", (req, res) => {
     db.clearTaskLogs();
     res.json({ success: true });
+  });
+
+  app.post("/api/db/tasks/:id/rollback", (req, res) => {
+    try {
+      const taskId = req.params.id;
+      const restored = db.rollbackFilesForTask(taskId);
+      
+      // Update task status to "rolled_back"
+      const tasks = db.getTasks();
+      const task = tasks.find(t => t.id === taskId);
+      if (task) {
+        task.status = "rolled_back";
+        db.saveTask(task);
+      }
+      
+      res.json({ success: true, restored });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
   });
 
   // ==========================================
@@ -221,6 +281,34 @@ async function startServer() {
       });
     } catch (err: any) {
       res.json({ initialized: false, branch: "error", error: err.message, changes: [] });
+    }
+  });
+
+  app.get("/api/git/log", async (req, res) => {
+    try {
+      const isGit = fs.existsSync(path.join(WORKSPACE_ROOT, ".git"));
+      if (!isGit) {
+        return res.json({ success: true, commits: [] });
+      }
+      const logRes = await executeTerminalCommand(`git log --pretty=format:"%h|%an|%ar|%s" -n 15`);
+      if (logRes.code !== 0) {
+        return res.json({ success: true, commits: [] });
+      }
+      const commits = logRes.stdout
+        .split("\n")
+        .filter((l) => l.trim())
+        .map((line) => {
+          const parts = line.split("|");
+          return {
+            hash: parts[0] || "",
+            author: parts[1] || "",
+            date: parts[2] || "",
+            message: parts[3] || "",
+          };
+        });
+      res.json({ success: true, commits });
+    } catch (err: any) {
+      res.json({ success: false, error: err.message, commits: [] });
     }
   });
 

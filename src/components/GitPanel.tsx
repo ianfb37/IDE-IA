@@ -12,10 +12,23 @@ export default function GitPanel({ onRefreshWorkspace }: GitPanelProps) {
     branch: "main",
     changes: [],
   });
+  const [commits, setCommits] = useState<any[]>([]);
   const [commitMessage, setCommitMessage] = useState("");
   const [newBranchName, setNewBranchName] = useState("");
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
+
+  const fetchGitCommits = async () => {
+    try {
+      const res = await fetch("/api/git/log");
+      const data = await res.json();
+      if (data.success) {
+        setCommits(data.commits || []);
+      }
+    } catch (err) {
+      console.error("Failed to fetch git commits:", err);
+    }
+  };
 
   const fetchGitStatus = async () => {
     setLoading(true);
@@ -23,6 +36,9 @@ export default function GitPanel({ onRefreshWorkspace }: GitPanelProps) {
       const res = await fetch("/api/git/status");
       const data = await res.json();
       setGitStatus(data);
+      if (data.initialized) {
+        fetchGitCommits();
+      }
     } catch (err) {
       console.error("Failed to fetch git status:", err);
     } finally {
@@ -221,6 +237,39 @@ export default function GitPanel({ onRefreshWorkspace }: GitPanelProps) {
                         }`}
                       >
                         {c.type}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* Commit History */}
+            <div className="space-y-1.5 pt-4 border-t border-[#2b2b2b]">
+              <div className="text-[10px] uppercase text-gray-500 font-bold px-0.5">
+                Commit History ({commits.length})
+              </div>
+
+              {commits.length === 0 ? (
+                <div className="text-center text-gray-500 py-6 border border-[#2b2b2b] rounded-md bg-[#1e1e1e]">
+                  No commits yet in repository
+                </div>
+              ) : (
+                <div className="space-y-1.5 max-h-56 overflow-y-auto scrollbar-thin pr-1">
+                  {commits.map((commit, idx) => (
+                    <div
+                      key={idx}
+                      className="p-2 bg-[#1e1e1e] rounded border border-[#2b2b2b] space-y-1 hover:border-[#3c3c3c] transition-colors"
+                    >
+                      <div className="flex justify-between items-center text-[9px]">
+                        <span className="text-[#007acc] font-bold font-mono">{commit.hash}</span>
+                        <span className="text-gray-500 font-mono">{commit.date}</span>
+                      </div>
+                      <p className="text-gray-200 font-semibold text-[10px] break-words leading-tight">
+                        {commit.message}
+                      </p>
+                      <span className="text-[9px] text-gray-500 block font-mono">
+                        Author: {commit.author}
                       </span>
                     </div>
                   ))}

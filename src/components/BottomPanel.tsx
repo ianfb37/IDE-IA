@@ -1,6 +1,7 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Terminal as TermIcon, AlertCircle, Cpu, FileText, ChevronRight, CheckCircle, HelpCircle } from "lucide-react";
+import { Terminal as TermIcon, AlertCircle, Cpu, FileText, ChevronRight, CheckCircle, HelpCircle, Database as DatabaseIcon } from "lucide-react";
 import { IDEState } from "../types.js";
+import DatabaseInspector from "./DatabaseInspector.js";
 
 interface BottomPanelProps {
   state: IDEState;
@@ -47,6 +48,7 @@ export default function BottomPanel({
     { id: "problems", icon: AlertCircle, label: "Problems" },
     { id: "ai-console", icon: Cpu, label: "AI Agent Logs" },
     { id: "output", icon: FileText, label: "Console Output" },
+    { id: "db-inspector", icon: DatabaseIcon, label: "Database Inspector" },
   ] as const;
 
   return (
@@ -229,6 +231,11 @@ export default function BottomPanel({
               ))
             )}
           </div>
+        )}
+
+        {/* DATABASE INSPECTOR */}
+        {state.activeBottomTab === "db-inspector" && (
+          <DatabaseInspector />
         )}
       </div>
     </div>

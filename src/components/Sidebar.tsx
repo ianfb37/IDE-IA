@@ -1,11 +1,12 @@
 import React from "react";
-import { Folder, Search, GitBranch, Cpu, ShoppingBag, Settings, HelpCircle } from "lucide-react";
+import { Folder, Search, GitBranch, Cpu, ShoppingBag, Settings, HelpCircle, Sparkles } from "lucide-react";
 import { IDEState, FileEntry } from "../types.js";
 import FileExplorer from "./FileExplorer.js";
 import SearchPanel from "./SearchPanel.js";
 import GitPanel from "./GitPanel.js";
 import AIAgentPanel from "./AIAgentPanel.js";
 import SettingsPanel from "./SettingsPanel.js";
+import MonicaPanel from "./MonicaPanel.js";
 
 interface SidebarProps {
   state: IDEState;
@@ -22,6 +23,8 @@ interface SidebarProps {
   onSendMessage: (content: string, agent?: string) => void;
   conversation: any;
   onTabChange: (tab: IDEState["activeSidebarTab"]) => void;
+  initialGoal?: string;
+  onClearInitialGoal?: () => void;
 }
 
 export default function Sidebar({
@@ -39,12 +42,15 @@ export default function Sidebar({
   onSendMessage,
   conversation,
   onTabChange,
+  initialGoal,
+  onClearInitialGoal,
 }: SidebarProps) {
   const tabs = [
     { id: "explorer", icon: Folder, label: "Explorer" },
     { id: "search", icon: Search, label: "Search" },
     { id: "git", icon: GitBranch, label: "Source Control" },
     { id: "ai", icon: Cpu, label: "AI Agent" },
+    { id: "monica", icon: Sparkles, label: "Monica Integration" },
     { id: "extensions", icon: ShoppingBag, label: "Marketplace" },
     { id: "shortcuts", icon: HelpCircle, label: "Keyboard Shortcuts" },
     { id: "settings", icon: Settings, label: "Settings" },
@@ -103,6 +109,17 @@ export default function Sidebar({
             conversation={conversation}
             onSendMessage={onSendMessage}
             onRefreshWorkspace={onRefreshWorkspace}
+            initialGoal={initialGoal}
+            onClearInitialGoal={onClearInitialGoal}
+          />
+        )}
+
+        {state.activeSidebarTab === "monica" && (
+          <MonicaPanel
+            state={state}
+            files={files}
+            onRefreshWorkspace={onRefreshWorkspace}
+            onFileSelect={onFileSelect}
           />
         )}
 
@@ -117,32 +134,61 @@ export default function Sidebar({
             </div>
             <div className="flex-1 overflow-y-auto space-y-3 pt-3">
               {[
-                { name: "Copilot Auto-Refactor", desc: "Local DRY and SOLID audit linter extension.", ver: "v2.0.1", inst: true },
-                { name: "Rust Compiler Checker", desc: "Local rustc error interpretation.", ver: "v1.4.0", inst: false },
-                { name: "Aether Docker Container Hook", desc: "Interact directly with terminal sandboxes.", ver: "v1.0.2", inst: false },
-                { name: "IntelliSense TypeScript Analyzer", desc: "Advanced semantic autocomplete structures.", ver: "v3.1.2", inst: true },
-              ].map((ext, idx) => (
-                <div key={idx} className="p-2.5 bg-[#1e1e1e] rounded border border-[#2b2b2b] space-y-2">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h4 className="font-bold text-white text-[11px]">{ext.name}</h4>
-                      <p className="text-[10px] text-gray-400 mt-0.5 leading-relaxed">{ext.desc}</p>
+                { name: "Copilot Auto-Refactor", desc: "Enables code refactoring and cleanups using the coordinator.", ver: "v2.0.1" },
+                { name: "Nord Deep Theme", desc: "Adds an arctic blue, clean aesthetic design option.", ver: "v1.1.0" },
+                { name: "Dracula Theme", desc: "Adds a neon-purple, classic dark coding environment.", ver: "v1.0.5" },
+                { name: "Minimap Editor Extension", desc: "Enables side outline visualizer toggle in settings.", ver: "v1.2.0" },
+              ].map((ext, idx) => {
+                const inst = state.settings.installedExtensions?.includes(ext.name) ?? false;
+                const handleToggleInstall = () => {
+                  let nextInst = [...(state.settings.installedExtensions || [])];
+                  if (inst) {
+                    // Uninstall
+                    nextInst = nextInst.filter(n => n !== ext.name);
+                    // Reset themes if current theme is uninstalled
+                    if (ext.name === "Nord Deep Theme" && state.theme === "nord-deep") {
+                      onSaveSettings({ installedExtensions: nextInst, theme: "vs-dark" });
+                      return;
+                    }
+                    if (ext.name === "Dracula Theme" && state.theme === "dracula") {
+                      onSaveSettings({ installedExtensions: nextInst, theme: "vs-dark" });
+                      return;
+                    }
+                    if (ext.name === "Minimap Editor Extension") {
+                      onSaveSettings({ installedExtensions: nextInst, minimapEnabled: false });
+                      return;
+                    }
+                  } else {
+                    // Install
+                    nextInst.push(ext.name);
+                  }
+                  onSaveSettings({ installedExtensions: nextInst });
+                };
+
+                return (
+                  <div key={idx} className="p-2.5 bg-[#1e1e1e] rounded border border-[#2b2b2b] space-y-2">
+                    <div className="flex justify-between items-start">
+                      <div>
+                        <h4 className="font-bold text-white text-[11px]">{ext.name}</h4>
+                        <p className="text-[10px] text-gray-400 mt-0.5 leading-relaxed">{ext.desc}</p>
+                      </div>
+                      <span className="text-[8px] bg-[#007acc]/20 text-[#007acc] px-1.5 py-0.5 rounded font-black">
+                        {ext.ver}
+                      </span>
                     </div>
-                    <span className="text-[8px] bg-[#007acc]/20 text-[#007acc] px-1.5 py-0.5 rounded font-black">
-                      {ext.ver}
-                    </span>
+                    <button
+                      onClick={handleToggleInstall}
+                      className={`w-full py-1 rounded text-[10px] font-bold transition cursor-pointer ${
+                        inst
+                          ? "bg-[#182a1a] text-green-400 border border-green-900/30 hover:bg-[#1f3722]"
+                          : "bg-[#007acc] hover:bg-[#005a9e] text-white"
+                      }`}
+                    >
+                      {inst ? "Installed (Uninstall)" : "Install extension"}
+                    </button>
                   </div>
-                  <button
-                    className={`w-full py-1 rounded text-[10px] font-bold transition ${
-                      ext.inst
-                        ? "bg-[#182a1a] text-green-400 border border-green-900/30 cursor-default"
-                        : "bg-[#007acc] hover:bg-[#005a9e] text-white"
-                    }`}
-                  >
-                    {ext.inst ? "Installed" : "Install extension"}
-                  </button>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}

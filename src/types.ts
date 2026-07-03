@@ -73,11 +73,11 @@ export const AGENT_REGISTRY: Record<AgentRole, AgentContext> = {
 export interface IDEState {
   openFiles: string[]; // List of relative file paths open in tabs
   activeFile: string | null; // Relative file path currently active
-  theme: "vs-dark" | "vs-light" | "hc-black";
-  activeSidebarTab: "explorer" | "search" | "git" | "ai" | "extensions" | "settings" | "shortcuts";
-  activeBottomTab: "terminal" | "problems" | "ai-console" | "output";
+  theme: string;
+  activeSidebarTab: "explorer" | "search" | "git" | "ai" | "extensions" | "settings" | "shortcuts" | "monica";
+  activeBottomTab: "terminal" | "problems" | "ai-console" | "output" | "db-inspector";
   settings: {
-    theme: "vs-dark" | "vs-light" | "hc-black";
+    theme: string;
     modelProvider: "gemini" | "ollama" | "lm-studio" | "custom";
     modelName: string;
     ollamaUrl: string;
@@ -86,6 +86,8 @@ export interface IDEState {
     maxTokens: number;
     agentMemoryEnabled: boolean;
     autoSave: boolean;
+    installedExtensions: string[];
+    minimapEnabled: boolean;
   };
   terminalOutput: string[];
   consoleOutput: string[];

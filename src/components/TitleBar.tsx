@@ -4,7 +4,7 @@ import { IDEState } from "../types.js";
 
 interface TitleBarProps {
   state: IDEState;
-  onThemeChange: (theme: "vs-dark" | "vs-light" | "hc-black") => void;
+  onThemeChange: (theme: any) => void;
   activeBranch: string;
 }
 
@@ -56,12 +56,18 @@ export default function TitleBar({ state, onThemeChange, activeBranch }: TitleBa
           <Monitor className="w-3.5 h-3.5 text-gray-400" />
           <select
             value={state.theme}
-            onChange={(e) => onThemeChange(e.target.value as any)}
+            onChange={(e) => onThemeChange(e.target.value)}
             className="bg-[#252526] border border-[#2b2b2b] text-xs text-gray-300 px-2 py-0.5 rounded focus:outline-none focus:ring-1 focus:ring-[#007acc] font-mono"
           >
             <option value="vs-dark">Aether Dark</option>
             <option value="vs-light">Aether Light</option>
             <option value="hc-black">High Contrast</option>
+            {state.settings.installedExtensions?.includes("Nord Deep Theme") && (
+              <option value="nord-deep">❄️ Nord Deep</option>
+            )}
+            {state.settings.installedExtensions?.includes("Dracula Theme") && (
+              <option value="dracula">🧛 Dracula</option>
+            )}
           </select>
         </div>
       </div>

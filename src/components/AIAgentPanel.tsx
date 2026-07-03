@@ -6,15 +6,32 @@ interface AIAgentPanelProps {
   conversation: ConversationSession | null;
   onSendMessage: (content: string, agent?: string) => void;
   onRefreshWorkspace: () => void;
+  initialGoal?: string;
+  onClearInitialGoal?: () => void;
 }
 
-export default function AIAgentPanel({ conversation, onSendMessage, onRefreshWorkspace }: AIAgentPanelProps) {
+export default function AIAgentPanel({
+  conversation,
+  onSendMessage,
+  onRefreshWorkspace,
+  initialGoal,
+  onClearInitialGoal,
+}: AIAgentPanelProps) {
   const [goal, setGoal] = useState("");
   const [selectedAgent, setSelectedAgent] = useState<AgentRole>("ARCHITECT");
   const [running, setRunning] = useState(false);
   const [currentStatus, setCurrentStatus] = useState("");
   const [activeTask, setActiveTask] = useState<AgentTask | null>(null);
   const [errorLog, setErrorLog] = useState("");
+
+  useEffect(() => {
+    if (initialGoal) {
+      setGoal(initialGoal);
+      if (onClearInitialGoal) {
+        onClearInitialGoal();
+      }
+    }
+  }, [initialGoal, onClearInitialGoal]);
 
   const handleLaunchAgent = async (e: React.FormEvent) => {
     e.preventDefault();
