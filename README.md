@@ -41,6 +41,3 @@ npm run build
 
 Para usar modelos locales, configura el proveedor correspondiente en los ajustes del IDE (por ejemplo, Ollama o LM Studio) siguiendo el ejemplo de `.env.example`.
 
-## Autor
-
-Ian Fuentes Bastida — [GitHub](https://github.com/ianfb37)
